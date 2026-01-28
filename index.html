@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShotCraft - Beautiful Screenshots in Seconds</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0a0a0a;
+      color: #fff;
+      min-height: 100vh;
+    }
+    
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    header {
+      text-align: center;
+      padding: 40px 0;
+    }
+    
+    h1 {
+      font-size: 2.5rem;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .tagline {
+      color: #888;
+      margin-top: 10px;
+      font-size: 1.1rem;
+    }
+    
+    .app {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 30px;
+      margin-top: 30px;
+    }
+    
+    .controls {
+      background: #141414;
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid #222;
+    }
+    
+    .control-group {
+      margin-bottom: 24px;
+    }
+    
+    .control-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: #888;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .gradients {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    
+    .gradient-btn {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .gradient-btn:hover, .gradient-btn.active {
+      border-color: #fff;
+      transform: scale(1.05);
+    }
+    
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: #333;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #667eea;
+      cursor: pointer;
+    }
+    
+    .range-value {
+      text-align: right;
+      font-size: 0.85rem;
+      color: #666;
+      margin-top: 5px;
+    }
+    
+    .preview-area {
+      background: #141414;
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid #222;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 500px;
+    }
+    
+    .dropzone {
+      border: 2px dashed #333;
+      border-radius: 12px;
+      padding: 60px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      width: 100%;
+    }
+    
+    .dropzone:hover, .dropzone.dragover {
+      border-color: #667eea;
+      background: rgba(102, 126, 234, 0.1);
+    }
+    
+    .dropzone-icon {
+      font-size: 3rem;
+      margin-bottom: 15px;
+    }
+    
+    .dropzone-text {
+      color: #888;
+    }
+    
+    .dropzone-text span {
+      color: #667eea;
+      text-decoration: underline;
+    }
+    
+    #canvas-container {
+      position: relative;
+      display: none;
+    }
+    
+    #preview-canvas {
+      max-width: 100%;
+      max-height: 60vh;
+      border-radius: 8px;
+    }
+    
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+    }
+    
+    .btn {
+      padding: 12px 24px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+    }
+    
+    .btn-secondary {
+      background: #222;
+      color: #fff;
+      border: 1px solid #333;
+    }
+    
+    .btn-secondary:hover {
+      background: #333;
+    }
+    
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .checkbox-group input {
+      width: 18px;
+      height: 18px;
+      accent-color: #667eea;
+    }
+    
+    .checkbox-group span {
+      color: #ccc;
+    }
+    
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>ShotCraft</h1>
+      <p class="tagline">Beautiful screenshots in seconds</p>
+    </header>
+    
+    <div class="app">
+      <div class="controls">
+        <div class="control-group">
+          <label>Background</label>
+          <div class="gradients" id="gradients"></div>
+        </div>
+        
+        <div class="control-group">
+          <label>Padding</label>
+          <input type="range" id="padding" min="20" max="150" value="60">
+          <div class="range-value"><span id="padding-value">60</span>px</div>
+        </div>
+        
+        <div class="control-group">
+          <label>Corner Radius</label>
+          <input type="range" id="radius" min="0" max="32" value="12">
+          <div class="range-value"><span id="radius-value">12</span>px</div>
+        </div>
+        
+        <div class="control-group">
+          <label>Shadow</label>
+          <input type="range" id="shadow" min="0" max="100" value="50">
+          <div class="range-value"><span id="shadow-value">50</span>%</div>
+        </div>
+        
+        <div class="control-group">
+          <div class="checkbox-group">
+            <input type="checkbox" id="windowFrame" checked>
+            <span>Window frame</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="preview-area">
+        <div class="dropzone" id="dropzone">
+          <div class="dropzone-icon">📸</div>
+          <p class="dropzone-text">Drop your screenshot here or <span>browse</span></p>
+          <input type="file" id="file-input" accept="image/*" hidden>
+        </div>
+        
+        <div id="canvas-container">
+          <canvas id="preview-canvas"></canvas>
+          <div class="actions">
+            <button class="btn btn-primary" id="download">Download PNG</button>
+            <button class="btn btn-secondary" id="copy">Copy to Clipboard</button>
+            <button class="btn btn-secondary" id="reset">New Image</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    const gradients = [
+      { name: 'Purple', colors: ['#667eea', '#764ba2'] },
+      { name: 'Sunset', colors: ['#f093fb', '#f5576c'] },
+      { name: 'Ocean', colors: ['#4facfe', '#00f2fe'] },
+      { name: 'Fire', colors: ['#fa709a', '#fee140'] },
+      { name: 'Forest', colors: ['#38ef7d', '#11998e'] },
+      { name: 'Night', colors: ['#0f0c29', '#302b63'] },
+      { name: 'Peach', colors: ['#ffecd2', '#fcb69f'] },
+      { name: 'Sky', colors: ['#a1c4fd', '#c2e9fb'] },
+      { name: 'Dark', colors: ['#232526', '#414345'] },
+      { name: 'Light', colors: ['#e0e0e0', '#ffffff'] },
+      { name: 'Mint', colors: ['#00b09b', '#96c93d'] },
+      { name: 'Berry', colors: ['#8e2de2', '#4a00e0'] },
+    ];
+    
+    let currentGradient = gradients[0];
+    let uploadedImage = null;
+    
+    const canvas = document.getElementById('preview-canvas');
+    const ctx = canvas.getContext('2d');
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('file-input');
+    const canvasContainer = document.getElementById('canvas-container');
+    
+    // Initialize gradients
+    const gradientsContainer = document.getElementById('gradients');
+    gradients.forEach((g, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'gradient-btn' + (i === 0 ? ' active' : '');
+      btn.style.background = `linear-gradient(135deg, ${g.colors[0]}, ${g.colors[1]})`;
+      btn.onclick = () => {
+        document.querySelectorAll('.gradient-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentGradient = g;
+        render();
+      };
+      gradientsContainer.appendChild(btn);
+    });
+    
+    // File handling
+    dropzone.onclick = () => fileInput.click();
+    
+    dropzone.ondragover = (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    };
+    
+    dropzone.ondragleave = () => dropzone.classList.remove('dragover');
+    
+    dropzone.ondrop = (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) loadImage(file);
+    };
+    
+    fileInput.onchange = (e) => {
+      const file = e.target.files[0];
+      if (file) loadImage(file);
+    };
+    
+    function loadImage(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          uploadedImage = img;
+          dropzone.style.display = 'none';
+          canvasContainer.style.display = 'block';
+          render();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    
+    // Controls
+    const controls = ['padding', 'radius', 'shadow'];
+    controls.forEach(id => {
+      const input = document.getElementById(id);
+      const value = document.getElementById(id + '-value');
+      input.oninput = () => {
+        value.textContent = input.value;
+        render();
+      };
+    });
+    
+    document.getElementById('windowFrame').onchange = render;
+    
+    function render() {
+      if (!uploadedImage) return;
+      
+      const padding = parseInt(document.getElementById('padding').value);
+      const radius = parseInt(document.getElementById('radius').value);
+      const shadowIntensity = parseInt(document.getElementById('shadow').value) / 100;
+      const showFrame = document.getElementById('windowFrame').checked;
+      
+      const frameHeight = showFrame ? 32 : 0;
+      const imgWidth = uploadedImage.width;
+      const imgHeight = uploadedImage.height;
+      
+      canvas.width = imgWidth + padding * 2;
+      canvas.height = imgHeight + padding * 2 + frameHeight;
+      
+      // Background gradient
+      const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      gradient.addColorStop(0, currentGradient.colors[0]);
+      gradient.addColorStop(1, currentGradient.colors[1]);
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Shadow
+      if (shadowIntensity > 0) {
+        ctx.shadowColor = `rgba(0, 0, 0, ${shadowIntensity * 0.5})`;
+        ctx.shadowBlur = 40 * shadowIntensity;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 20 * shadowIntensity;
+      }
+      
+      // Rounded rect clip path
+      const x = padding;
+      const y = padding;
+      const w = imgWidth;
+      const h = imgHeight + frameHeight;
+      
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+      
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+      
+      // Reset shadow for image
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+      
+      // Window frame
+      if (showFrame) {
+        ctx.save();
+        ctx.clip();
+        
+        // Frame background
+        ctx.fillStyle = '#e4e4e4';
+        ctx.fillRect(x, y, w, frameHeight);
+        
+        // Traffic lights
+        const dotY = y + frameHeight / 2;
+        const dotRadius = 6;
+        const dots = [
+          { color: '#ff5f57', x: x + 20 },
+          { color: '#febc2e', x: x + 40 },
+          { color: '#28c840', x: x + 60 }
+        ];
+        
+        dots.forEach(dot => {
+          ctx.beginPath();
+          ctx.arc(dot.x, dotY, dotRadius, 0, Math.PI * 2);
+          ctx.fillStyle = dot.color;
+          ctx.fill();
+        });
+        
+        ctx.restore();
+      }
+      
+      // Draw image
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y + frameHeight);
+      ctx.lineTo(x + w - radius, y + frameHeight);
+      ctx.lineTo(x + w, y + frameHeight);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + frameHeight);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(uploadedImage, x, y + frameHeight);
+      ctx.restore();
+    }
+    
+    // Download
+    document.getElementById('download').onclick = () => {
+      const link = document.createElement('a');
+      link.download = 'shotcraft-screenshot.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    };
+    
+    // Copy to clipboard
+    document.getElementById('copy').onclick = async () => {
+      try {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve));
+        await navigator.clipboard.write([
+          new ClipboardItem({ 'image/png': blob })
+        ]);
+        const btn = document.getElementById('copy');
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy to Clipboard', 2000);
+      } catch (err) {
+        alert('Failed to copy. Try downloading instead.');
+      }
+    };
+    
+    // Reset
+    document.getElementById('reset').onclick = () => {
+      uploadedImage = null;
+      fileInput.value = '';
+      canvasContainer.style.display = 'none';
+      dropzone.style.display = 'block';
+    };
+  </script>
+</body>
+</html>
